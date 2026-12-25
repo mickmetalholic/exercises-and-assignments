@@ -1,0 +1,4 @@
+{
+  "ts": "function moveZeroes(nums: number[]): void",
+  "go": "func moveZeroes(nums []int)"
+}

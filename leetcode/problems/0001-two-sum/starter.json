@@ -1,0 +1,4 @@
+{
+  "ts": "function twoSum(nums: number[], target: number): number[]",
+  "go": "func twoSum(nums []int, target int) []int"
+}

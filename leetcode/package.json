@@ -1,0 +1,13 @@
+{
+  "name": "leetcode-local",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=24" },
+  "bin": { "lc": "./lc.mjs" },
+  "scripts": {
+    "test": "node lc.mjs test",
+    "new": "node lc.mjs new",
+    "add": "node lc.mjs add",
+    "check": "node --test tools/*.test.mjs && node lc.mjs test all"
+  }
+}

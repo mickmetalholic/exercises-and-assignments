@@ -1,0 +1,74 @@
+import { spawnSync } from 'node:child_process'
+import { existsSync, readFileSync, watch } from 'node:fs'
+import { join } from 'node:path'
+import { readCases } from './cases.mjs'
+import { current, findProblem, language, list, number, root, solutions } from './problems.mjs'
+
+function runOne(dir, lang, num, index, count) {
+  const path = join(root, dir)
+  const ts = lang === 'ts'
+  const cwd = ts ? path : join(path, 'go', num)
+  const file = ts ? join(path, 'ts', num + '.ts') : join(cwd, 'solution.go')
+  const comment = readFileSync(file, 'utf8').match(/^\/\/\s*([^\n]+)/)?.[1]
+  const label = [dir, lang, num, comment, index ? '#' + index : count + ' 条用例'].filter(Boolean).join(' · ')
+  if (!ts && !existsSync(join(cwd, 'solution_test.go'))) throw Error(label + ' 缺少 solution_test.go')
+  const args = ts
+    ? [process.execPath, join(root, '../tools/run-ts.mjs'), num, String(index)]
+    : ['go', 'test', '-count=1', '-timeout=10s', '-run', index ? `^TestCases$/^${index}$` : '^TestCases$', '.']
+  const { error, status, stdout, stderr } = spawnSync(args[0], args.slice(1), {
+    cwd, encoding: 'utf8', timeout: ts ? 10000 : 120000, killSignal: 'SIGKILL'
+  })
+  const ok = !error && status === 0 && (ts || !/no tests to run|no test files/.test(stdout))
+  console.log(`${ok ? '✓' : '✗'} ${label}`)
+  if (stderr) process.stderr.write(stderr)
+  if (stdout && (!ok || ts)) process.stdout.write(stdout)
+  if (error?.code === 'ETIMEDOUT') console.error('运行超时，请检查循环或递归')
+  else if (error) console.error(error.message)
+  return ok
+}
+
+function test(args, opts) {
+  const state = current()
+  const active = !args.length && !opts.all && state.id
+  const [key = state.id ?? 'all', lang = active ? state.lang : undefined, num = active ? state.num : undefined] = args
+  if (lang) language(lang)
+  if (num) number(num)
+  const index = opts.case === undefined ? 0 : number(opts.case)
+  if (key === 'all' && (index || num)) throw Error('请指定一道题再筛选用例或解法')
+  const dirs = key === 'all' ? list() : [findProblem(key)]
+  let ran = 0
+  for (const dir of dirs) {
+    if (!dir) throw Error('找不到题目 ' + key)
+    try {
+      const jobs = (lang ? [lang] : ['ts', 'go']).flatMap(l => solutions(dir, l)
+        .filter(n => !num || +num === +n).map(n => [l, n]))
+      if (!jobs.length) continue
+      const cases = readCases(join(root, dir))
+      if (!cases.length) throw Error('请先在 cases.json 添加用例')
+      if (index > cases.length) throw Error(`只有 ${cases.length} 条用例`)
+      for (const [l, n] of jobs) {
+        ran++
+        if (!runOne(dir, l, n, index, cases.length)) process.exitCode = 1
+      }
+    } catch (err) {
+      console.error(`✗ ${dir} · ${err.message}`)
+      process.exitCode = 1
+    }
+  }
+  if (!ran && !process.exitCode) throw Error('找不到匹配的解法')
+}
+
+export function run(args, opts) {
+  test(args, opts)
+  if (!opts.watch) return
+  console.log('监听代码和用例，按 Ctrl+C 退出')
+  let timer
+  watch(root, { recursive: true }, (_, file) => {
+    if (!file || !/(\.go|\.ts|cases(\.local)?\.json)$/.test(file)) return
+    clearTimeout(timer)
+    timer = setTimeout(() => {
+      process.exitCode = 0
+      try { test(args, opts) } catch (err) { console.error(err.message) }
+    }, 150)
+  })
+}
