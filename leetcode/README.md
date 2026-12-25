@@ -34,23 +34,35 @@ For each new problem, the CLI searches for the configured data source and verifi
 
 If a Notion request fails, resolve the error and repeat the same command. The CLI checks for an existing entry before each insert and waits for confirmation before creating local files. Run one import at a time for the same problem.
 
-## Try another solution
+## Create a problem
 
 ```sh
-lc new 704 ts     # Import Binary Search from leetcode.com
-# Replace the TODO in problems/0704-binary-search/ts/01.ts.
-lc test           # Run the selected solution
-lc add            # Create and select a fresh template in ts/02.ts
-lc test --watch   # Rerun on save. Press Ctrl+C to stop.
-lc add go         # Create and select go/01/solution.go
-lc test --all     # Run every solution for the current problem
+lc new 704          # Import Binary Search and create both starter files
+lc test 704 ts      # Test TypeScript after editing ts/01.ts
+lc test 704 go      # Test Go after editing go/01/solution.go
+lc test --all       # Run every attempt for the current problem
 ```
 
-You can also open a problem by slug (`lc new binary-search go`) or URL (`lc new https://leetcode.com/problems/binary-search/ ts`).
+One command creates `ts/01.ts`, `go/01/solution.go`, and the Go test entry point. The solutions share one set of cases and one Notion entry. You can also use `lc new binary-search` or `lc new https://leetcode.com/problems/binary-search/`.
 
-For an existing problem, `new` selects the highest-numbered solution in the requested language. It creates the first solution if needed and preserves all existing files. Use `add` whenever you want a fresh attempt.
+Reopening a problem preserves your code and adds a starter for any missing language using `starter.json`. The CLI selects the latest attempt in your last language, starting with TypeScript. Older commands such as `lc new 704 go` still work. The language only changes the selection.
 
-The CLI starts with TypeScript and remembers your last language. Both `new` and `add` save your selected problem, language, and solution number in `.lc.json`, which Git ignores. Running a specific test leaves your selection unchanged.
+## Add another attempt
+
+Use `add` for **one** new solution. TypeScript and Go have independent counters. For example, after `lc new 704`, the following commands create three more attempts.
+
+```sh
+lc add 704 go       # Create go/02/solution.go for problem 704
+lc add ts           # Create ts/02.ts for the current problem
+lc add              # Reuse the current problem and language to create ts/03.ts
+lc test --watch     # Rerun the selected attempt on save. Press Ctrl+C to stop.
+```
+
+If you have no current problem, include the number in `lc add`. You can always specify a number to switch problems. The problem must already exist locally.
+
+Both `new` and `add` save the selected problem, language, and solution number in `.lc.json`, which Git ignores. Running a specific test leaves your selection unchanged.
+
+## Choose what to test
 
 | Command | What it runs |
 | --- | --- |
@@ -89,7 +101,7 @@ When you import a new problem, the CLI queries the GraphQL endpoint at leetcode.
 
 Review the imported examples and comparison rules. If the runner cannot parse or pair the examples, it prompts you to fill in `cases.json`. Follow the original problem link for diagrams, formulas, and complex formatting. Submit on LeetCode to run the hidden tests.
 
-Existing problems work offline. To skip the LeetCode request, run `lc new 704 search ts` for a function named `search` or `lc new 704 ts --offline` for the default `solve` template. **Both forms still require Notion access for a new problem.** Manual templates supply only the number and a placeholder title for the Notion entry. Adjust the function signature in the solution and in `starter.json`, then add your test cases.
+Existing problems work offline. To skip the LeetCode request, run `lc new 704 search` for a function named `search` or `lc new 704 --offline` for the default `solve` template. **Both forms still require Notion access for a new problem.** Manual templates supply only the number and a placeholder title for the Notion entry. Adjust both function signatures in the solution files and in `starter.json`, then add your test cases.
 
 The runner supports fixed-arity functions with JSON inputs and either a single return value or an in-place update to the first argument. Linked lists, trees, design problems, multiple valid answers, and floating-point tolerances may require custom adapters or checks.
 

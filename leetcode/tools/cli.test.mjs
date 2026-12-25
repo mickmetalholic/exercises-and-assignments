@@ -41,7 +41,7 @@ function sandbox(t) {
 
 test('new preserves solutions, add numbers them per language, and test runs the latest by default', t => {
   const { dir, run } = sandbox(t)
-  run('new 704 search ts')
+  run('new 704 search')
   run('test', 1)
   const ts = 'export default function search(nums: number[], x: number) { return nums.indexOf(x) }\n'
   const go = 'package solution\nfunc search(nums []int, x int) int { for i,v := range nums { if v==x {return i} }; return -1 }\n'
@@ -55,10 +55,9 @@ test('new preserves solutions, add numbers them per language, and test runs the 
   run('test 704 ts 01')
   assert.equal(readFileSync(join(dir, 'ts/01.ts'), 'utf8'), ts)
   writeFileSync(join(dir, 'ts/02.ts'), ts)
-  for (const num of ['01', '02']) {
-    run('add go')
-    writeFileSync(join(dir, 'go', num, 'solution.go'), go)
-  }
+  writeFileSync(join(dir, 'go/01/solution.go'), go)
+  run('add go')
+  writeFileSync(join(dir, 'go/02/solution.go'), go)
   assert.match(run('test'), /go · 02/)
   assert.equal(run('test --all --case 2').match(/✓/g).length, 4)
   run('test 704 go 01 --case 3', 1)
@@ -69,8 +68,7 @@ test('new preserves solutions, add numbers them per language, and test runs the 
 
 test('both runners compare unordered arrays with duplicates and report input, expected, and actual values', t => {
   const { dir, run } = sandbox(t)
-  run('new 704 search ts')
-  run('add go')
+  run('new 704 search')
   writeFileSync(join(dir, 'ts/01.ts'), 'export default function search(a: number[]) { return a }\n')
   writeFileSync(join(dir, 'go/01/solution.go'), 'package solution\nfunc search(a []int) []int { return a }\n')
   writeFileSync(join(dir, 'cases.json'), JSON.stringify([
@@ -109,7 +107,7 @@ test('import by LeetCode problem number, parse both example formats, and skip mi
 
 test('a missing or blank token stops every creation path before any network or local changes', t => {
   const { cwd, run, requests } = sandbox(t)
-  for (const args of ['new 704 ts', 'new 704 search ts', 'new 704 ts --offline']) {
+  for (const args of ['new 704', 'new 704 search', 'new 704 --offline']) {
     assert.match(run(args, 1, { NOTION_TOKEN: '  ' }), /Set NOTION_TOKEN/)
   }
   assert.deepEqual(requests(), [])
@@ -119,7 +117,7 @@ test('a missing or blank token stops every creation path before any network or l
 
 test('import creates a single Notion page and leaves existing problems usable without a token', t => {
   const { run, requests } = sandbox(t)
-  assert.match(run('new binary-search ts'), /Created Notion entry/)
+  assert.match(run('new binary-search'), /Created Notion entry/)
   run('new 704 ts', 0, { NOTION_TOKEN: '' })
   run('add', 0, { NOTION_TOKEN: '' })
   const calls = requests()
@@ -153,5 +151,54 @@ test('a different data source with the same name cannot receive the entry', t =>
   const log = run('new 704 ts --offline', 1, { MOCK_WRONG_SOURCE: '1' })
   assert.match(log, /Could not find Leetcode Problems/)
   assert.deepEqual(requests().map(call => call.url), ['https://api.notion.com/v1/search'])
+  assert.equal(existsSync(join(cwd, 'problems')), false)
+})
+
+test('new creates both templates once and restores a missing language without replacing work', t => {
+  const { cwd, run, requests } = sandbox(t)
+  const dir = join(cwd, 'problems/0704-binary-search')
+  const output = run('new 704')
+  assert.match(output, /ts\/01\.ts/)
+  assert.match(output, /go\/01\/solution\.go/)
+  assert.match(readFileSync(join(dir, 'go/01/solution_test.go'), 'utf8'), /testkit.Run\(t, search\)/)
+  assert.match(readFileSync(join(dir, 'go/01/solution.go'), 'utf8'), /func search\(a \[\]int, x int\) int/)
+  assert.equal(requests().filter(call => call.url.endsWith('/pages')).length, 1)
+  const before = requests()
+  const ts = 'export default function search(a: number[], x: number) { return a.indexOf(x) }'
+  writeFileSync(join(dir, 'ts/01.ts'), ts)
+  run('test 704 ts')
+  rmSync(join(dir, 'go'), { recursive: true })
+  run('new 704', 0, { NOTION_TOKEN: '' })
+  run('new 704 go')
+  assert.equal(readFileSync(join(dir, 'ts/01.ts'), 'utf8'), ts)
+  assert.ok(existsSync(join(dir, 'go/01/solution.go')))
+  assert.ok(!existsSync(join(dir, 'go/02')))
+  assert.ok(!existsSync(join(dir, 'ts/02.ts')))
+  assert.deepEqual(requests(), before)
+})
+
+test('add accepts a problem number without a prior selection and remembers it', t => {
+  const { cwd, dir, run, requests } = sandbox(t)
+  run('new 704 search')
+  run('new 35 --offline')
+  assert.ok(existsSync(join(cwd, 'problems/0035-problem-35/go/01/solution.go')))
+  rmSync(join(cwd, '.lc.json'))
+  const before = requests()
+  assert.match(run('add go', 1), /Specify a problem number/)
+  run('add 704 go')
+  assert.ok(existsSync(join(dir, 'go/02/solution.go')))
+  run('add')
+  assert.ok(existsSync(join(dir, 'go/03/solution.go')))
+  run('add ts')
+  assert.ok(existsSync(join(dir, 'ts/02.ts')))
+  run('add 35')
+  assert.ok(existsSync(join(cwd, 'problems/0035-problem-35/ts/02.ts')))
+  assert.deepEqual(requests(), before)
+})
+
+test('an incomplete import stops before Notion or local creation', t => {
+  const { cwd, run, requests } = sandbox(t)
+  assert.match(run('new 704', 1, { MOCK_NO_GO: '1' }), /go function signature/)
+  assert.ok(requests().every(call => call.url === 'https://leetcode.com/graphql/'))
   assert.equal(existsSync(join(cwd, 'problems')), false)
 })

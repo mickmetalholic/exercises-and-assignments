@@ -5,6 +5,7 @@ import { ensureNotionProblem, notionToken } from './notion.mjs'
 import { fetchQuestion } from './leetcode.mjs'
 
 export const root = fileURLToPath(new URL('../problems/', import.meta.url))
+const languages = ['ts', 'go']
 const statePath = join(root, '..', '.lc.json')
 const readJSON = path => JSON.parse(readFileSync(path, 'utf8'))
 const writeJSON = (path, value) => writeFileSync(path, JSON.stringify(value, null, 2) + '\n')
@@ -19,7 +20,7 @@ export function number(value) {
 }
 
 export function language(lang) {
-  if (!['ts', 'go'].includes(lang)) throw Error('Choose ts or go.')
+  if (!languages.includes(lang)) throw Error('Choose ts or go.')
   return lang
 }
 
@@ -31,7 +32,7 @@ function parseKey(key) {
 }
 
 export function findProblem(key) {
-  if (!key) throw Error('Select a problem first. Try lc new 1 ts.')
+  if (!key) throw Error('No problem selected. Specify a problem number with lc add 704 go or select one with lc new 704.')
   key = parseKey(key)
   return list().find(d => /^\d+$/.test(key) ? Number(d.split('-')[0]) === +key : d.replace(/^\d+-/, '') === key)
 }
@@ -115,12 +116,13 @@ export async function selectProblem(action, key, lang, offline, name) {
       try {
         q = await fetchQuestion(parsed)
       } catch (err) {
-        throw Error(`Could not fetch the problem (${err.message}). To skip the LeetCode import, run lc new <id> <function> ${lang}.`)
+        throw Error(`Could not fetch the problem (${err.message}). To skip the LeetCode import, run lc new <id> <function>.`)
       }
     }
     dir = findProblem(q.id)
     if (!dir) {
-      signature(q.starter, lang)
+      // Validate both templates before creating a Notion page or local files.
+      for (const l of languages) signature(q.starter, l)
       const result = await ensureNotionProblem(q, token)
       console.log(`${result} for problem ${q.id}.`)
       dir = q.id.padStart(4, '0') + '-' + q.slug
@@ -134,10 +136,20 @@ export async function selectProblem(action, key, lang, offline, name) {
       else console.log(`Imported ${q.cases.length} example${q.cases.length === 1 ? '' : 's'}. Review the expected outputs and comparison rules.`)
     }
   }
-  const last = solutions(dir, lang).at(-1)
-  let num = last
-  if (!last || action === 'add') {
-    num = String(Number(last ?? 0) + 1).padStart(2, '0')
+  if (action === 'new') {
+    const missing = languages.filter(l => !solutions(dir, l).length)
+    if (missing.length) {
+      const starter = readJSON(join(root, dir, 'starter.json'))
+      for (const l of missing) signature(starter, l)
+      for (const l of missing) {
+        addSolution(dir, l, '01', starter)
+        console.log(`Created problems/${dir}/${l}/01${l === 'ts' ? '.ts' : '/solution.go'}`)
+      }
+    }
+  }
+  let num = solutions(dir, lang).at(-1)
+  if (action === 'add') {
+    num = String(Number(num ?? 0) + 1).padStart(2, '0')
     addSolution(dir, lang, num, readJSON(join(root, dir, 'starter.json')))
   }
   writeJSON(statePath, { id: dir.split('-')[0], lang, num })
