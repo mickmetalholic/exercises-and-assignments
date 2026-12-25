@@ -31,13 +31,16 @@ func Run(t *testing.T, solution any) {
 			t.Fatal(err)
 		}
 		var group []example
-		if err := json.Unmarshal(data, &group); err != nil || group == nil {
-			t.Fatalf("%s 需要 JSON 数组，收到错误 %v", name, err)
+		if err := json.Unmarshal(data, &group); err != nil {
+			t.Fatalf("Could not read test cases from %s: %v", name, err)
+		}
+		if group == nil {
+			t.Fatalf("%s must contain a JSON array.", name)
 		}
 		cases = append(cases, group...)
 	}
 	if len(cases) == 0 {
-		t.Fatal("cases.json 为空，请先添加用例")
+		t.Fatal("Add at least one test case to cases.json.")
 	}
 	fn := reflect.ValueOf(solution)
 	for i, c := range cases {
@@ -45,25 +48,25 @@ func Run(t *testing.T, solution any) {
 			input, _ := json.Marshal(c.Args)
 			t.Logf("args: %s", input)
 			if len(c.Want) == 0 || c.Args == nil {
-				t.Fatal("每条用例需要 args 和 want")
+				t.Fatal("Each test case must include args and want.")
 			}
 			sig := fn.Type()
 			if sig.NumIn() != len(c.Args) {
-				t.Fatalf("函数需要 %d 个参数，收到 %d 个", sig.NumIn(), len(c.Args))
+				t.Fatalf("Argument count mismatch: expected %d, got %d.", sig.NumIn(), len(c.Args))
 			}
 			args := make([]reflect.Value, len(c.Args))
 			for j, raw := range c.Args {
 				ptr := reflect.New(sig.In(j))
 				if err := json.Unmarshal(raw, ptr.Interface()); err != nil {
-					t.Fatalf("第 %d 个参数: %v", j+1, err)
+					t.Fatalf("Argument %d: %v", j+1, err)
 				}
 				args[j] = ptr.Elem()
 			}
 			if c.InPlace && (sig.NumOut() != 0 || len(args) == 0) {
-				t.Fatal("inPlace 需要无返回值且至少有一个参数的函数")
+				t.Fatal("inPlace requires a function with at least one argument and no return value.")
 			}
 			if !c.InPlace && sig.NumOut() != 1 {
-				t.Fatal("需要一个返回值，原地修改题请设置 inPlace")
+				t.Fatal("Expected one return value. For in-place solutions, set inPlace to true.")
 			}
 			out := fn.Call(args)
 			if c.InPlace {
@@ -92,7 +95,7 @@ func normalize(t *testing.T, raw []byte, unordered bool) any {
 	}
 	items, ok := value.([]any)
 	if !ok {
-		t.Fatalf("unordered 需要数组，收到 %s", raw)
+		t.Fatalf("Expected an array for unordered comparison, got %s.", raw)
 	}
 	keys := make([]string, len(items))
 	for i, item := range items {

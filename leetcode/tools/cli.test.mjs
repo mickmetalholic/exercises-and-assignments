@@ -23,7 +23,7 @@ function sandbox(t) {
   return { dir: join(cwd, 'problems/0704-search'), run }
 }
 
-test('重复 new 保留解法，add 按语言编号，test 默认执行刚创建的解法', t => {
+test('new preserves solutions, add numbers them per language, and test runs the latest by default', t => {
   const { dir, run } = sandbox(t)
   run('new 704 search ts')
   run('test', 1)
@@ -51,7 +51,7 @@ test('重复 new 保留解法，add 按语言编号，test 默认执行刚创建
   run('add ../other', 1)
 })
 
-test('两种语言均忽略外层顺序，保留重复次数，失败显示输入和对比', t => {
+test('both runners compare unordered arrays with duplicates and report input, expected, and actual values', t => {
   const { dir, run } = sandbox(t)
   run('new 704 search ts')
   run('add go')
@@ -68,7 +68,7 @@ test('两种语言均忽略外层顺序，保留重复次数，失败显示输�
   }
 })
 
-test('按前台题号匹配国际站题目，解析两种示例格式，无法配对时保留空用例', async t => {
+test('import by LeetCode problem number, parse both example formats, and skip mismatched examples', async t => {
   const question = {
     questionFrontendId: '99', titleSlug: 'double-it', title: 'Double It',
     exampleTestcases: '2\n3', metaData: '{"params":[{}],"return":{"type":"integer"}}',

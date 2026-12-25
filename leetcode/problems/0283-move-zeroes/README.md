@@ -1,5 +1,5 @@
-# [283. 移动零](https://leetcode.com/problems/move-zeroes/)
+# [283. Move Zeroes](https://leetcode.com/problems/move-zeroes/)
 
-在原数组上将零移至末尾，保持非零元素的相对顺序。函数没有返回值，测试检查修改后的第一个参数。
+Move all zeroes to the end of the array in place. Preserve the relative order of the other elements.
 
-用 `node lc.mjs test 283` 跑两种语言的用例。
+Run `node lc.mjs test 283` from the project root to test both languages. The function returns no value, so the runner checks the first argument after the call.

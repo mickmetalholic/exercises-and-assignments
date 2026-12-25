@@ -1,4 +1,4 @@
-// 哈希表
+// Hash map
 export default function twoSum(nums: number[], target: number): number[] {
   const seen = new Map<number, number>()
   for (const [i, x] of nums.entries()) {

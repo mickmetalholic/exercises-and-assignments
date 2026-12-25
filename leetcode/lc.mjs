@@ -3,14 +3,17 @@ import { parseArgs } from 'node:util'
 import { selectProblem } from './tools/problems.mjs'
 import { run } from './tools/test.mjs'
 
-const usage = `lc new <题号|slug|链接> [ts|go]   从 leetcode.com 获取题目，已有题目直接选中
-lc new <题号> <函数名> [ts|go]   离线建题，手动填写用例和签名
-lc add [题号] [ts|go]            自动创建下一份解法
-lc test                          测试当前解法，未选题时测试整个项目
-lc test --all                    当前题的所有解法
-lc test <题号> [ts|go] [编号]    测试指定题目、语言或解法
-lc test all [ts|go]              测试整个项目
-测试支持 --case 2 和 --watch。也可以用 node lc.mjs 代替 lc。`
+const usage = `lc new <id|slug|url> [ts|go]     Import a problem from leetcode.com or select a local one
+lc new <id> <function> [ts|go]   Create a problem offline with a custom function name
+lc new <id> [ts|go] --offline    Create a problem offline with the default solve function
+lc add [id] [ts|go]              Create the next numbered solution
+lc test                          Run the current solution or all problems if none is selected
+lc test --all                    Run every solution for the current problem
+lc test <id> [ts|go] [number]    Run a problem, a language, or a single solution
+lc test all [ts|go]              Run every problem, optionally filtered by language
+
+Use --case 2 to run the second case for a problem and --watch to rerun on save.
+You can also run node lc.mjs in place of lc.`
 
 try {
   const { positionals: args, values } = parseArgs({

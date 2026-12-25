@@ -1,4 +1,4 @@
-// 哈希表
+// Hash map
 package solution
 
 func twoSum(nums []int, target int) []int {

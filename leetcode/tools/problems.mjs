@@ -12,25 +12,25 @@ export const list = () => existsSync(root) ? readdirSync(root).filter(d => /^\d+
 
 export function number(value) {
   if (!/^\d+$/.test(value) || !Number.isSafeInteger(+value) || +value < 1) {
-    throw Error('题号、解法编号和用例序号请使用正整数')
+    throw Error('Problem, solution, and case numbers must be positive integers.')
   }
   return +value
 }
 
 export function language(lang) {
-  if (!['ts', 'go'].includes(lang)) throw Error('语言请选择 ts 或 go')
+  if (!['ts', 'go'].includes(lang)) throw Error('Choose ts or go.')
   return lang
 }
 
 function parseKey(key) {
   const slug = key.match(/^https:\/\/leetcode\.(?:cn|com)\/problems\/([a-z0-9-]+)(?:\/.*)?$/)?.[1] ?? key
   if (/^\d+$/.test(slug)) return String(number(slug))
-  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw Error('请提供题号、题目 slug 或力扣链接')
+  if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) throw Error('Enter a problem number, slug, or LeetCode URL.')
   return slug
 }
 
 export function findProblem(key) {
-  if (!key) throw Error('请先指定题号，例如 lc new 1 ts')
+  if (!key) throw Error('Select a problem first. Try lc new 1 ts.')
   key = parseKey(key)
   return list().find(d => /^\d+$/.test(key) ? Number(d.split('-')[0]) === +key : d.replace(/^\d+-/, '') === key)
 }
@@ -44,11 +44,11 @@ export function solutions(dir, lang) {
 
 function localQuestion(key, name) {
   const id = String(number(key))
-  if (!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(name)) throw Error('请提供合法的函数名')
+  if (!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(name)) throw Error('Enter a valid function name.')
   const slug = name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replaceAll('_', '-').toLowerCase()
   return {
     id, slug: name === 'solve' ? 'problem-' + id : slug,
-    readme: `# ${id}. ${name}\n\n请补充题目和用例，并按题意调整 starter.json 中的签名。\n`,
+    readme: `# ${id}. ${name}\n\nAdd the problem description here, fill in cases.json, and update the function signatures in starter.json.\n`,
     starter: { ts: `function ${name}(nums: number[], target: number): number`, go: `func ${name}(nums []int, target int) int` },
     cases: []
   }
@@ -60,7 +60,7 @@ function signature(starter, lang) {
     ? /^function ([a-zA-Z_]\w*)\([\w\s,\[\]:|?<>]*\):[\w\s\[\]|<>]+$/
     : /^func ([a-zA-Z_]\w*)\([\w\s,\[\]*]*\)[\w\s\[\]*]*$/
   const name = header.match(re)?.[1]
-  if (!name) throw Error(`无法识别 ${lang} 函数签名，请使用离线模板或检查 starter.json`)
+  if (!name) throw Error(`Unrecognized ${lang} function signature. Check starter.json or use an offline template.`)
   return { name, header }
 }
 
@@ -103,7 +103,7 @@ export async function selectProblem(action, key, lang, offline, name) {
   lang = language(lang ?? state.lang ?? 'ts')
   let dir = findProblem(key)
   if (!dir) {
-    if (action === 'add') throw Error('请先用 lc new 创建题目')
+    if (action === 'add') throw Error('Create the problem with lc new first.')
     const parsed = parseKey(key)
     let q
     if (offline || name) {
@@ -112,7 +112,7 @@ export async function selectProblem(action, key, lang, offline, name) {
       try {
         q = await fetchQuestion(parsed)
       } catch (err) {
-        throw Error(`获取题目失败（${err.message}）。可用 lc new <题号> <函数名> ${lang} 离线建题`)
+        throw Error(`Could not fetch the problem (${err.message}). To work offline, run lc new <id> <function> ${lang}.`)
       }
     }
     dir = findProblem(q.id)
@@ -125,8 +125,8 @@ export async function selectProblem(action, key, lang, offline, name) {
       writeFileSync(join(path, 'README.md'), q.readme)
       writeJSON(join(path, 'starter.json'), q.starter)
       writeJSON(join(path, 'cases.json'), q.cases)
-      if (!q.cases.length) console.warn('请按题意补充 cases.json 后再测试')
-      else console.log(`已导入 ${q.cases.length} 条示例，请核对题目要求和比较规则`)
+      if (!q.cases.length) console.warn('Add test cases to cases.json before running the solution.')
+      else console.log(`Imported ${q.cases.length} example${q.cases.length === 1 ? '' : 's'}. Review the expected outputs and comparison rules.`)
     }
   }
   const last = solutions(dir, lang).at(-1)
@@ -136,5 +136,5 @@ export async function selectProblem(action, key, lang, offline, name) {
     addSolution(dir, lang, num, readJSON(join(root, dir, 'starter.json')))
   }
   writeJSON(statePath, { id: dir.split('-')[0], lang, num })
-  console.log(`当前解法 problems/${dir}/${lang}/${num}${lang === 'ts' ? '.ts' : '/solution.go'}`)
+  console.log(`Selected problems/${dir}/${lang}/${num}${lang === 'ts' ? '.ts' : '/solution.go'}`)
 }

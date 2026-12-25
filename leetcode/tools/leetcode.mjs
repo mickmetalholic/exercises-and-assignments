@@ -53,7 +53,7 @@ export async function fetchQuestion(key) {
       }
     }`, { filters: { searchKeywords: String(Number(key)) } })
     slug = data.questionList.data.find(q => Number(q.questionFrontendId) === Number(key))?.titleSlug
-    if (!slug) throw Error('无法匹配题号，请尝试题目链接')
+    if (!slug) throw Error('No matching problem number. Try the problem URL.')
   }
   const { question: q } = await query(`query questionData($titleSlug: String!) {
     question(titleSlug: $titleSlug) {
@@ -61,9 +61,9 @@ export async function fetchQuestion(key) {
       codeSnippets { langSlug code } exampleTestcases metaData
     }
   }`, { titleSlug: slug })
-  if (!q || !q.content) throw Error('无法读取公开题目')
+  if (!q || !q.content) throw Error('Could not load the public problem description.')
   if (q.titleSlug !== slug || !/^[a-z0-9-]+$/.test(slug) || !/^[1-9]\d*$/.test(q.questionFrontendId)
-      || (/^\d+$/.test(key) && Number(q.questionFrontendId) !== Number(key))) throw Error('题目信息不匹配')
+      || (/^\d+$/.test(key) && Number(q.questionFrontendId) !== Number(key))) throw Error('LeetCode returned a different problem than requested.')
   const starter = {}
   for (const [lang, langSlug] of [['ts', 'typescript'], ['go', 'golang']]) {
     const code = q.codeSnippets?.find(item => item.langSlug === langSlug)?.code

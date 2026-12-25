@@ -1,4 +1,4 @@
-// 暴力枚举
+// Brute force
 package solution
 
 func twoSum(nums []int, target int) []int {

@@ -6,7 +6,7 @@ export function readCases(dir) {
     const path = join(dir, file)
     if (file === 'cases.local.json' && !existsSync(path)) return []
     const cases = JSON.parse(readFileSync(path, 'utf8'))
-    if (!Array.isArray(cases)) throw Error(file + ' 需要 JSON 数组')
+    if (!Array.isArray(cases)) throw Error(file + ' must contain a JSON array.')
     return cases
   })
 }
