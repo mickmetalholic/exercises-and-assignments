@@ -57,7 +57,7 @@ export async function fetchQuestion(key) {
   }
   const { question: q } = await query(`query questionData($titleSlug: String!) {
     question(titleSlug: $titleSlug) {
-      questionFrontendId titleSlug title content
+      questionFrontendId titleSlug title content difficulty topicTags { name }
       codeSnippets { langSlug code } exampleTestcases metaData
     }
   }`, { titleSlug: slug })
@@ -73,7 +73,8 @@ export async function fetchQuestion(key) {
   const url = `${site}/problems/${slug}/`
   const body = plain(q.content).replaceAll('<', '&lt;')
   return {
-    id: String(q.questionFrontendId), slug, starter, cases: examples(q),
+    id: String(q.questionFrontendId), slug, title, url, starter, cases: examples(q),
+    difficulty: q.difficulty, topics: q.topicTags?.map(tag => tag.name),
     readme: `# [${q.questionFrontendId}. ${title}](${url})\n\n${body}\n`
   }
 }

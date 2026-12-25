@@ -4,14 +4,15 @@ import { selectProblem } from './tools/problems.mjs'
 import { run } from './tools/test.mjs'
 
 const usage = `lc new <id|slug|url> [ts|go]     Import a problem from leetcode.com or select a local one
-lc new <id> <function> [ts|go]   Create a problem offline with a custom function name
-lc new <id> [ts|go] --offline    Create a problem offline with the default solve function
+lc new <id> <function> [ts|go]   Skip LeetCode and use a custom function name
+lc new <id> [ts|go] --offline    Skip LeetCode and use the default solve function
 lc add [id] [ts|go]              Create the next numbered solution
 lc test                          Run the current solution or all problems if none is selected
 lc test --all                    Run every solution for the current problem
 lc test <id> [ts|go] [number]    Run a problem, a language, or a single solution
 lc test all [ts|go]              Run every problem, optionally filtered by language
 
+New problems require NOTION_TOKEN and Notion access, including with --offline.
 Use --case 2 to run the second case for a problem and --watch to rerun on save.
 You can also run node lc.mjs in place of lc.`
 

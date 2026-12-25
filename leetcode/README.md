@@ -16,6 +16,24 @@ node lc.mjs test 283 go  # Move Zeroes with an in-place array update
 
 The examples below use `lc` as shorthand for `node lc.mjs`. Run `npm link` once from the `leetcode` directory to install the command, or use `alias lc='node lc.mjs'` for the current Bash or Zsh session in that directory.
 
+## Notion setup
+
+Creating a problem requires a Notion integration with **Read content** and **Insert content** access to the **Leetcode Problems** database. Connect the integration to that database and set `NOTION_TOKEN` in the shell that runs `lc`. This is the same environment variable used by CthuTool. The CLI reads it directly from the environment and does not use a credential cache.
+
+In Bash, enter the token at a hidden prompt so it stays out of shell history.
+
+```sh
+read -rs -p 'Notion token: ' NOTION_TOKEN
+echo
+export NOTION_TOKEN
+```
+
+If the variable is missing or blank, `lc new` stops before contacting either service or writing files. Reopening an existing problem, adding a solution, and testing work without a token.
+
+For each new problem, the CLI searches for the configured data source and verifies its ID against a fingerprint. It checks `No.` before inserting a page. If the problem is already in Notion, its page, notes, and status stay intact. Otherwise, the CLI uses the default page template and fills in the number, English title, international URL, difficulty, and matching existing tags when available.
+
+If a Notion request fails, resolve the error and repeat the same command. The CLI checks for an existing entry before each insert and waits for confirmation before creating local files. Run one import at a time for the same problem.
+
 ## Try another solution
 
 ```sh
@@ -65,13 +83,13 @@ For example, these cases check whether Binary Search handles a single-element ar
 
 Export TypeScript solutions with `export default`. Each Go attempt has its own directory so that solutions can share a function name. If you rename a Go function, update the reference in its generated `solution_test.go` too.
 
-## Imports and offline practice
+## Imports and manual templates
 
 When you import a new problem, the CLI queries the GraphQL endpoint at leetcode.com. It resolves the problem number to a slug, fetches the English description and both function signatures, groups example inputs by argument count, and reads the expected outputs from the description.
 
 Review the imported examples and comparison rules. If the runner cannot parse or pair the examples, it prompts you to fill in `cases.json`. Follow the original problem link for diagrams, formulas, and complex formatting. Submit on LeetCode to run the hidden tests.
 
-Existing problems work offline. To create a problem without a network connection, run `lc new 704 search ts` for a function named `search` or `lc new 704 ts --offline` for the default `solve` template. Adjust the function signature in the solution and in `starter.json`, then add your test cases.
+Existing problems work offline. To skip the LeetCode request, run `lc new 704 search ts` for a function named `search` or `lc new 704 ts --offline` for the default `solve` template. **Both forms still require Notion access for a new problem.** Manual templates supply only the number and a placeholder title for the Notion entry. Adjust the function signature in the solution and in `starter.json`, then add your test cases.
 
 The runner supports fixed-arity functions with JSON inputs and either a single return value or an in-place update to the first argument. Linked lists, trees, design problems, multiple valid answers, and floating-point tolerances may require custom adapters or checks.
 

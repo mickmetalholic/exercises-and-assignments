@@ -15,8 +15,10 @@ function runOne(dir, lang, num, index, count) {
   const args = ts
     ? [process.execPath, join(root, '../tools/run-ts.mjs'), num, String(index)]
     : ['go', 'test', '-count=1', '-timeout=10s', '-run', index ? `^TestCases$/^${index}$` : '^TestCases$', '.']
+  const env = { ...process.env }
+  delete env.NOTION_TOKEN
   const { error, status, stdout, stderr } = spawnSync(args[0], args.slice(1), {
-    cwd, encoding: 'utf8', timeout: ts ? 10000 : 120000, killSignal: 'SIGKILL'
+    cwd, env, encoding: 'utf8', timeout: ts ? 10000 : 120000, killSignal: 'SIGKILL'
   })
   const ok = !error && status === 0 && (ts || !/no tests to run|no test files/.test(stdout))
   console.log(`${ok ? '✓' : '✗'} ${label}`)

@@ -1,6 +1,7 @@
 import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { ensureNotionProblem, notionToken } from './notion.mjs'
 import { fetchQuestion } from './leetcode.mjs'
 
 export const root = fileURLToPath(new URL('../problems/', import.meta.url))
@@ -47,7 +48,8 @@ function localQuestion(key, name) {
   if (!/^[a-zA-Z][a-zA-Z0-9_]*$/.test(name)) throw Error('Enter a valid function name.')
   const slug = name.replace(/([a-z0-9])([A-Z])/g, '$1-$2').replaceAll('_', '-').toLowerCase()
   return {
-    id, slug: name === 'solve' ? 'problem-' + id : slug,
+    id, title: name === 'solve' ? `LeetCode #${id}` : name,
+    slug: name === 'solve' ? 'problem-' + id : slug,
     readme: `# ${id}. ${name}\n\nAdd the problem description here, fill in cases.json, and update the function signatures in starter.json.\n`,
     starter: { ts: `function ${name}(nums: number[], target: number): number`, go: `func ${name}(nums []int, target int) int` },
     cases: []
@@ -60,7 +62,7 @@ function signature(starter, lang) {
     ? /^function ([a-zA-Z_]\w*)\([\w\s,\[\]:|?<>]*\):[\w\s\[\]|<>]+$/
     : /^func ([a-zA-Z_]\w*)\([\w\s,\[\]*]*\)[\w\s\[\]*]*$/
   const name = header.match(re)?.[1]
-  if (!name) throw Error(`Unrecognized ${lang} function signature. Check starter.json or use an offline template.`)
+  if (!name) throw Error(`Unrecognized ${lang} function signature. Check starter.json or use a manual template.`)
   return { name, header }
 }
 
@@ -104,6 +106,7 @@ export async function selectProblem(action, key, lang, offline, name) {
   let dir = findProblem(key)
   if (!dir) {
     if (action === 'add') throw Error('Create the problem with lc new first.')
+    const token = notionToken()
     const parsed = parseKey(key)
     let q
     if (offline || name) {
@@ -112,12 +115,14 @@ export async function selectProblem(action, key, lang, offline, name) {
       try {
         q = await fetchQuestion(parsed)
       } catch (err) {
-        throw Error(`Could not fetch the problem (${err.message}). To work offline, run lc new <id> <function> ${lang}.`)
+        throw Error(`Could not fetch the problem (${err.message}). To skip the LeetCode import, run lc new <id> <function> ${lang}.`)
       }
     }
     dir = findProblem(q.id)
     if (!dir) {
       signature(q.starter, lang)
+      const result = await ensureNotionProblem(q, token)
+      console.log(`${result} for problem ${q.id}.`)
       dir = q.id.padStart(4, '0') + '-' + q.slug
       mkdirSync(root, { recursive: true })
       const path = join(root, dir)
